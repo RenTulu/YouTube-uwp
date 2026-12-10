@@ -26,12 +26,12 @@ jobs:
           Export-Certificate -Cert $cert -FilePath YouTubeTV.cer
 
       - name: Restore
-        run: msbuild YouTubeTV\YouTubeTV.csproj -t:Restore -p:Configuration=Release -p:Platform=x64
+        run: msbuild YouTubeTV\YouTubeTV.csproj -t:Restore -p:Configuration=debug -p:Platform=x64
 
       - name: Build
         shell: pwsh
         run: |
-          msbuild YouTubeTV\YouTubeTV.csproj /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=YouTubeTV_Key.pfx /p:PackageCertificatePassword=build "/p:AppxPackageDir=$($PWD.Path)\out\"
+          msbuild YouTubeTV\YouTubeTV.csproj /p:Configuration=debug /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=YouTubeTV_Key.pfx /p:PackageCertificatePassword=build "/p:AppxPackageDir=$($PWD.Path)\out\"
 
       - uses: actions/upload-artifact@v4
         with:
