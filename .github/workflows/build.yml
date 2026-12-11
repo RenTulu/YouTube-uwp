@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-2022
@@ -14,6 +17,16 @@ jobs:
       - name: Unpack project
         shell: pwsh
         run: Expand-Archive -Path src.zip -DestinationPath . -Force
+
+      - name: Rename app
+        shell: pwsh
+        run: |
+          (Get-Content YouTubeTV\Package.appxmanifest) -replace 'YouTube TV Wrapper', 'YouTube ReVanced' | Set-Content YouTubeTV\Package.appxmanifest
+
+      - name: Set version
+        shell: pwsh
+        run: |
+          (Get-Content YouTubeTV\Package.appxmanifest) -replace 'Version="1\.0\.0\.0"', 'Version="1.0.${{ github.run_number }}.0"' | Set-Content YouTubeTV\Package.appxmanifest
 
       - uses: microsoft/setup-msbuild@v2
 
@@ -26,16 +39,39 @@ jobs:
           Export-Certificate -Cert $cert -FilePath YouTubeTV.cer
 
       - name: Restore
-        run: msbuild YouTubeTV\YouTubeTV.csproj -t:Restore -p:Configuration=debug -p:Platform=x64
+        run: msbuild YouTubeTV\YouTubeTV.csproj -t:Restore -p:Configuration=Debug -p:Platform=x64
 
       - name: Build
         shell: pwsh
         run: |
-          msbuild YouTubeTV\YouTubeTV.csproj /p:Configuration=debug /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=YouTubeTV_Key.pfx /p:PackageCertificatePassword=build "/p:AppxPackageDir=$($PWD.Path)\out\"
+          msbuild YouTubeTV\YouTubeTV.csproj /p:Configuration=Debug /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=YouTubeTV_Key.pfx /p:PackageCertificatePassword=build "/p:AppxPackageDir=$($PWD.Path)\out\"
 
       - uses: actions/upload-artifact@v4
         with:
           name: YouTubeTV-xbox
           path: |
             out/**
+            YouTubeTV.cer
+
+      - name: Package release zip
+        shell: pwsh
+        run: Compress-Archive -Path out\* -DestinationPath YouTubeReVanced-Xbox.zip -Force
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: YouTube ReVanced v1.0.${{ github.run_number }}
+          body: |
+            Unofficial YouTube TV app for Xbox Dev Mode, with ad blocking, SponsorBlock, Shorts hiding and a ReVanced Menu.
+
+            **Install**
+            1. Download `YouTubeReVanced-Xbox.zip` below and unzip it.
+            2. In the Xbox Device Portal, add the `.msix` and **every** `.appx` file from `Dependencies\x64`.
+            3. If the install is refused, uninstall the old version first.
+            4. Open the app and press **View** (or **F2**) for the ReVanced Menu.
+
+            See the README for controls, settings and troubleshooting.
+          files: |
+            YouTubeReVanced-Xbox.zip
             YouTubeTV.cer
