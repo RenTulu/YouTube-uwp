@@ -1,0 +1,33 @@
+name: Publish wiki
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'wiki.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack wiki pages
+        run: |
+          mkdir -p pages
+          unzip -o wiki.zip -d pages
+
+      - name: Push pages to the wiki
+        run: |
+          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wikirepo
+          cp pages/*.md wikirepo/
+          cd wikirepo
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Update wiki"
+          git push
