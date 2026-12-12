@@ -16,7 +16,7 @@
 ![Built on](https://img.shields.io/badge/built%20on-a%20phone-ff3b3b?style=flat-square&logo=android&logoColor=white)
 ![Status](https://img.shields.io/badge/status-unofficial%20fan%20project-555555?style=flat-square)
 
-**[Download](../../releases/latest)** &nbsp;•&nbsp; **[Install](#-install)** &nbsp;•&nbsp; **[Controls](#-controls)** &nbsp;•&nbsp; **[The menu](#-the-revanced-menu)** &nbsp;•&nbsp; **[Roadmap](#-roadmap)**
+**[Download](../../releases/latest)** &nbsp;•&nbsp; **[Install](#-install)** &nbsp;•&nbsp; **[Controls](#-controls)** &nbsp;•&nbsp; **[The menu](#-the-revanced-menu)** &nbsp;•&nbsp; **[Roadmap](#-roadmap)** &nbsp;•&nbsp; **[Wiki](../../wiki)**
 
 </div>
 
@@ -29,6 +29,7 @@
 | 🚫 **Ad blocking**<br>Strips ad data before the player sees it and removes sponsored tiles from your feed. | ⏭️ **SponsorBlock**<br>Skips sponsors, self-promo and reminders, with optional intros, outros and more. |
 | 🩳 **No Shorts**<br>Hides Shorts from the feed. | 🎛️ **ReVanced Menu**<br>One menu with a switch for everything. Your choices are saved. |
 | 🎮 **Made for the couch**<br>Full controller support, plus a keyboard with real shortcuts. | ⚡ **Playback extras**<br>Default speed, loop, seek step and a sleep timer. |
+| ⭐ **Favorites menu**<br>Save your favorite YouTubers and open the list with **F3** or a click of the right stick. | 📚 **Full wiki**<br>Step-by-step guides for every feature, plus troubleshooting. |
 
 ---
 
@@ -79,6 +80,7 @@ Each release has a higher version number, so a new release installs as an update
 | **A** | Select |
 | **B** | Back |
 | **View** | Open the menu |
+| **Right stick click** | Open the Favorites menu |
 | **LB / RB** | Seek back / forward *(optional)* |
 
 </td>
@@ -90,6 +92,7 @@ Each release has a higher version number, so a new release installs as an update
 |---|---|
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd> | Move, select, back |
 | <kbd>F2</kbd> or <kbd>&#96;</kbd> | Open the menu |
+| <kbd>F3</kbd> | Open the Favorites menu |
 | <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause |
 | <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward |
 | <kbd>M</kbd> | Mute |
@@ -154,6 +157,21 @@ Open it with **View** or <kbd>F2</kbd>. Use up and down to choose, **Enter / A**
 </details>
 
 <details>
+<summary><b>⭐ Favorites</b></summary>
+
+<br>
+
+| Setting | What it does |
+|---|---|
+| Open the Favorites menu | Opens your saved channels. |
+| Channel route (experimental) | Picks the address style used to jump to a channel: A, B or C. |
+| Show the current address | Shows the page's address on screen, to help confirm channel addresses. |
+
+To save a channel, play one of its videos, open Favorites (**F3** or right stick click) and choose **Add**. Press **X** or **Delete** on a channel to remove it.
+
+</details>
+
+<details>
 <summary><b>🔧 Other</b></summary>
 
 <br>
@@ -202,6 +220,8 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 - [x] Default playback speed, loop, seek step and sleep timer
 - [x] Keyboard shortcuts (play/pause, seek, mute, speed, jump)
 - [x] A GitHub Release on every build
+- [x] Favorites menu, first version (add, remove and list favorite channels)
+- [x] Controller shortcut for Favorites (click the right stick)
 
 </details>
 
@@ -210,8 +230,8 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 
 <br>
 
-- [ ] **Favorites menu**: a dedicated keyboard key (for example <kbd>F3</kbd>) opens a menu of your favorite YouTubers. Pick one to jump straight to that channel. Add and remove favorites inside the app and keep them saved.
-- [ ] Controller shortcut for the Favorites menu (a button combo)
+- [ ] **Favorites: reliable jump to a channel** (the menu works; the channel address style is still being confirmed)
+- [ ] Favorites: reorder, rename, and save videos and playlists too
 - [ ] Choose your own keys for opening each menu
 
 </details>
