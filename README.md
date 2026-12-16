@@ -29,7 +29,8 @@
 | 🚫 **Ad blocking**<br>Strips ad data before the player sees it and removes sponsored tiles from your feed. | ⏭️ **SponsorBlock**<br>Skips sponsors, self-promo and reminders, with optional intros, outros and more. |
 | 🩳 **No Shorts**<br>Hides Shorts from the feed. | 🎛️ **ReVanced Menu**<br>One menu with a switch for everything. Your choices are saved. |
 | 🎮 **Made for the couch**<br>Full controller support, plus a keyboard with real shortcuts. | ⚡ **Playback extras**<br>Default speed, loop, seek step and a sleep timer. |
-| ⭐ **Favorites menu**<br>Save your favorite YouTubers and open the list with **F3** or a click of the right stick. | 📚 **Full wiki**<br>Step-by-step guides for every feature, plus troubleshooting. |
+| ⭐ **Favorites menu**<br>Save your favorite YouTubers, even with a playback speed for each. | 🕒 **Watch Later**<br>Save videos and pick up where you left off. |
+| 🎨 **Look and feel**<br>Menu colors and size, a clock and a progress bar. | 📚 **Full wiki**<br>Step-by-step guides for every feature, plus troubleshooting. |
 
 ---
 
@@ -93,9 +94,11 @@ Each release has a higher version number, so a new release installs as an update
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd> | Move, select, back |
 | <kbd>F2</kbd> or <kbd>&#96;</kbd> | Open the menu |
 | <kbd>F3</kbd> | Open the Favorites menu |
+| <kbd>F10</kbd> | Open the Watch Later menu |
 | <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause |
 | <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward |
 | <kbd>M</kbd> | Mute |
+| <kbd>I</kbd> / <kbd>T</kbd> | Show video info / time left |
 | <kbd>&lt;</kbd> / <kbd>&gt;</kbd> | Slower / faster |
 | <kbd>0</kbd> – <kbd>9</kbd> | Jump to that tenth of the video |
 | <kbd>Backspace</kbd> | Back |
@@ -104,7 +107,7 @@ Each release has a higher version number, so a new release installs as an update
 </tr>
 </table>
 
-Typing in the search box is never affected by the shortcuts.
+Typing in the search box is never affected by the shortcuts, and by default the video shortcuts only work while a video is open. The keys and buttons that open the menus can be changed in the ReVanced Menu under **Keys and buttons**.
 
 ---
 
@@ -172,6 +175,29 @@ To save a channel, play one of its videos, open Favorites (**F3** or right stick
 </details>
 
 <details>
+<summary><b>🕒 Watch Later</b></summary>
+
+<br>
+
+Press <kbd>F10</kbd>, then **Add** to save the video you are watching along with your place in it. Pick a saved video to play it and jump back to where you were. Press **X** or <kbd>Delete</kbd> to remove one.
+
+</details>
+
+<details>
+<summary><b>🎨 Look and feel</b></summary>
+
+<br>
+
+| Setting | What it does |
+|---|---|
+| Menu highlight color | White, Red, Blue or Green. |
+| Menu size | Small, Medium or Large. |
+| Clock | A small on-screen clock in a corner. |
+| Progress bar | A thin bar at the bottom showing how far through the video you are. |
+
+</details>
+
+<details>
 <summary><b>🔧 Other</b></summary>
 
 <br>
@@ -222,6 +248,14 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 - [x] A GitHub Release on every build
 - [x] Favorites menu, first version (add, remove and list favorite channels)
 - [x] Controller shortcut for Favorites (click the right stick)
+- [x] Choose your own keys and controller buttons for opening each menu
+- [x] Watch Later list that remembers where you were in each video
+- [x] Per-channel playback speed (in Favorites)
+- [x] Menu colors and size, an on-screen clock and a progress bar
+- [x] Search fix: shortcuts no longer interfere with typing
+- [x] Update notice (checks your GitHub releases)
+- [x] Sturdier code: one failing feature can no longer stop the rest
+- [x] On-screen pointer turned off
 
 </details>
 
@@ -232,7 +266,6 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 
 - [ ] **Favorites: reliable jump to a channel** (the menu works; the channel address style is still being confirmed)
 - [ ] Favorites: reorder, rename, and save videos and playlists too
-- [ ] Choose your own keys for opening each menu
 
 </details>
 
@@ -241,13 +274,12 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 
 <br>
 
-- [ ] Watch Later / quick playlist key
-- [ ] Per-channel settings (speed, SponsorBlock on or off)
+- [ ] Per-channel SponsorBlock on or off
 - [ ] Hide channels or keywords from the feed
 - [ ] Video quality picker
 - [ ] Export and import settings and favorites
-- [ ] Menu size and color options
-- [ ] Automatically dismiss "Are you still watching?" prompts
+- [ ] Custom menu colors beyond the four presets
+- [ ] Confirm the "Are you still watching?" dismiss option on a real console
 
 </details>
 
