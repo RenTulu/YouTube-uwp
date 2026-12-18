@@ -15,6 +15,7 @@
 ![Type](https://img.shields.io/badge/app-UWP-0078d4?style=flat-square&logo=windows&logoColor=white)
 ![Built on](https://img.shields.io/badge/built%20on-a%20phone-ff3b3b?style=flat-square&logo=android&logoColor=white)
 ![Status](https://img.shields.io/badge/status-unofficial%20fan%20project-555555?style=flat-square)
+[![Support server](https://img.shields.io/badge/chat-support%20server-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/hcwQQN5zzj)
 
 **[Download](../../releases/latest)** &nbsp;•&nbsp; **[Install](#-install)** &nbsp;•&nbsp; **[Controls](#-controls)** &nbsp;•&nbsp; **[The menu](#-the-revanced-menu)** &nbsp;•&nbsp; **[Roadmap](#-roadmap)** &nbsp;•&nbsp; **[Wiki](../../wiki)**
 
@@ -254,6 +255,8 @@ A running list. Tick a box with `[x]` when something ships, and add a line whene
 - [x] Menu colors and size, an on-screen clock and a progress bar
 - [x] Search fix: shortcuts no longer interfere with typing
 - [x] Update notice (checks your GitHub releases)
+- [x] Support server QR code in the README and the menu
+- [x] Menu scrolling fix, with page jumps for long lists
 - [x] Sturdier code: one failing feature can no longer stop the rest
 - [x] On-screen pointer turned off
 
@@ -295,6 +298,20 @@ Copy this line, paste it under *Planned* or *Ideas*, and fill it in:
 ```
 
 </details>
+
+---
+
+## 💬 Support
+
+<div align="center">
+
+<img src="support-qr.png" alt="QR code for the support server" width="220">
+
+**[Join the support server](https://discord.gg/hcwQQN5zzj)**
+<br>
+<sub>Scan the code with your phone, or open it from the app: ReVanced Menu → Support server (QR code).</sub>
+
+</div>
 
 ---
 
