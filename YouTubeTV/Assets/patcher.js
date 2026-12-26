@@ -1075,8 +1075,6 @@
       case 'k':
         if (v) { v.paused ? v.play() : v.pause(); e.preventDefault(); e.stopPropagation(); }
         break;
-      case 'ArrowLeft': if (v) { seekBy(v, -5); e.preventDefault(); e.stopPropagation(); } break;
-      case 'ArrowRight': if (v) { seekBy(v, 5); e.preventDefault(); e.stopPropagation(); } break;
       case 'j': if (v) { seekBy(v, -10); e.preventDefault(); e.stopPropagation(); } break;
       case 'l': if (v) { seekBy(v, 10); e.preventDefault(); e.stopPropagation(); } break;
       case 'm': if (v) { v.muted = !v.muted; toast(v.muted ? 'Muted' : 'Unmuted', 900); e.preventDefault(); e.stopPropagation(); } break;

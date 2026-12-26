@@ -97,9 +97,8 @@ Each release has a higher version number, so a new release installs as an update
 | <kbd>F3</kbd> | Open the Favorites menu |
 | <kbd>F10</kbd> | Open the Watch Later menu |
 | <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause while watching |
-| <kbd>←</kbd> / <kbd>→</kbd> | Seek back / forward 5 seconds while watching |
+| <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> | Move through the player controls, same as the D-pad |
 | <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward 10 seconds while watching |
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Move through the player controls, same as the D-pad |
 | <kbd>M</kbd> | Mute |
 | <kbd>F</kbd> | Fullscreen, if the player allows it |
 | <kbd>C</kbd> | Captions, if the video has them |
@@ -112,7 +111,7 @@ Each release has a higher version number, so a new release installs as an update
 </tr>
 </table>
 
-Typing in the search box is never affected by the shortcuts, and by default the video shortcuts only work while a video is open. Arrow keys still move around YouTube when a video is not playing. The keys and buttons that open the menus can be changed in the ReVanced Menu under **Keys and buttons**.
+Typing in the search box is never affected by the shortcuts, and by default the video shortcuts only work while a video is open. Arrow keys always move around YouTube, including during playback. The keys and buttons that open the menus can be changed in the ReVanced Menu under **Keys and buttons**.
 
 ---
 
