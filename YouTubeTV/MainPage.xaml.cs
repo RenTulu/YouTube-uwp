@@ -21,8 +21,9 @@ namespace YouTubeTV
 
         private const string StartUrl = "https://www.youtube.com/tv";
 
-        // The GitHub repository the app checks for newer releases (owner/name). Change it if you rename the repo.
-        private const string UpdateRepo = "destroyerlordares-dev/YouTube-uwp";
+        // The GitHub repository the app checks for newer releases (owner/name).
+        // Release tags are v1.0.<build>, matching package version 1.0.<build>.0.
+        private const string UpdateRepo = "RenTulu/YouTube-uwp";
 
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         private static readonly string[] SbCategories = { "sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "music_offtopic" };
@@ -168,20 +169,46 @@ namespace YouTubeTV
                 req.Headers.UserAgent.ParseAdd("YouTubeReVanced-UpdateCheck");
                 req.Headers.Accept.ParseAdd("application/vnd.github+json");
                 var resp = await Http.SendAsync(req);
-                if (!resp.IsSuccessStatusCode) throw new Exception("http");
+                // Unauthenticated GitHub calls are rate-limited. Treat that, and any other
+                // failed response, as "could not check" so the app keeps running offline.
+                if ((int)resp.StatusCode == 403 || (int)resp.StatusCode == 429)
+                {
+                    reply = "{\"t\":\"upd\",\"error\":true,\"reason\":\"rate\"}";
+                }
+                else if (!resp.IsSuccessStatusCode)
+                {
+                    reply = "{\"t\":\"upd\",\"error\":true,\"reason\":\"http\"}";
+                }
+                else
+                {
+                    var obj = JsonObject.Parse(await resp.Content.ReadAsStringAsync());
+                    var tag = obj.GetNamedString("tag_name", "");
+                    var m = Regex.Match(tag, @"^v?(\d+)\.(\d+)\.(\d+)");
+                    if (!m.Success) throw new Exception("tag");
 
-                var obj = JsonObject.Parse(await resp.Content.ReadAsStringAsync());
-                var m = Regex.Match(obj.GetNamedString("tag_name", ""), @"^v?(\d+)\.(\d+)\.(\d+)");
-                if (!m.Success) throw new Exception("tag");
-
-                int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value), c = int.Parse(m.Groups[3].Value);
-                bool newer = a > v.Major || (a == v.Major && (b > v.Minor || (b == v.Minor && c > v.Build)));
-                reply = "{\"t\":\"upd\",\"tag\":\"v" + a + "." + b + "." + c + "\",\"cur\":\"" + cur +
-                        "\",\"newer\":" + (newer ? "true" : "false") + "}";
+                    int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value), c = int.Parse(m.Groups[3].Value);
+                    // Package version is 1.0.<build>.0 and the release tag is v1.0.<build>.
+                    bool newer = a > v.Major || (a == v.Major && (b > v.Minor || (b == v.Minor && c > v.Build)));
+                    string page = obj.GetNamedString("html_url", "https://github.com/" + UpdateRepo + "/releases/tag/" + tag);
+                    string zip = "https://github.com/" + UpdateRepo + "/releases/download/" + tag + "/YouTubeReVanced-Xbox.zip";
+                    if (obj.ContainsKey("assets"))
+                    {
+                        foreach (var asset in obj.GetNamedArray("assets"))
+                        {
+                            var item = asset.GetObject();
+                            if (item.GetNamedString("name", "") == "YouTubeReVanced-Xbox.zip")
+                                zip = item.GetNamedString("browser_download_url", zip);
+                        }
+                    }
+                    reply = "{\"t\":\"upd\",\"tag\":\"v" + a + "." + b + "." + c + "\",\"cur\":\"" + cur +
+                            "\",\"newer\":" + (newer ? "true" : "false") +
+                            ",\"page\":\"" + page.Replace("\"", "") +
+                            "\",\"zip\":\"" + zip.Replace("\"", "") + "\"}";
+                }
             }
             catch
             {
-                reply = "{\"t\":\"upd\",\"error\":true}";
+                reply = "{\"t\":\"upd\",\"error\":true,\"reason\":\"offline\"}";
             }
 
             try { Web.CoreWebView2.PostWebMessageAsJson(reply); } catch { }
