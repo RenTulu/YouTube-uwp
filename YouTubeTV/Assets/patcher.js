@@ -460,10 +460,8 @@
     if (key === 'showUrl') { closeMenu(); toast(location.hash || location.href, 9000); return; }
     if (key === 'checkNow') {
       closeMenu();
-      if (!hasBridge) { toast('Update check is not available here', 3000); return; }
-      updManual = true;
-      window.chrome.webview.postMessage({ t: 'upd' });
-      toast('Checking for updates...', 2000);
+      requestUpdateCheck(true);
+      if (hasBridge) toast('Checking for updates...', 2000);
       return;
     }
     if (key === 'showErrors') {
@@ -747,6 +745,233 @@
   const SUPPORT_URL = 'https://discord.gg/hcwQQN5zzj';
   const SUPPORT_QR = ["11111110100001110101001111111", "10000010010110010000101000001", "10111010100001000100001011101", "10111010011010011010101011101", "10111010001010011100001011101", "10000010101001101000101000001", "11111110101010101010101111111", "00000000010001000011000000000", "10100011011111011101100100101", "00000101110000001101101100011", "01110110111001101001100001101", "00101000101100111000011001000", "00100111111101100010101100001", "00000000100001100011111100011", "10100010001100010101011000001", "11011100101111000011101000000", "11010011101011011000101000001", "00110001000010001111001100111", "11101010010001101011001011001", "00000000011110111001100010000", "11011111110101100001111111010", "00000000100011100110100011101", "11111110101100010010101010001", "10000010000111000001100010010", "10111010011101011001111111000", "10111010001001001101100011110", "10111010110110001010110010011", "10000010011010011000111001000", "11111110111111101110110011001"];
   let supportEl, supportOpen = false;
+// Byte-mode QR, ECC M, versions 1-10. Returns an array of '0'/'1' strings.
+function qrMatrix(text) {
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+
+  // version: [total codewords, ec codewords per block, group1 blocks, group1 data, group2 blocks, group2 data]
+  const VER = {
+    1: [26, 10, 1, 16, 0, 0],
+    2: [44, 16, 1, 28, 0, 0],
+    3: [70, 26, 1, 44, 0, 0],
+    4: [100, 18, 2, 32, 0, 0],
+    5: [134, 24, 2, 43, 0, 0],
+    6: [172, 16, 4, 27, 0, 0],
+    7: [196, 18, 4, 31, 0, 0],
+    8: [242, 22, 2, 38, 2, 39],
+    9: [292, 22, 3, 36, 2, 37],
+    10: [346, 26, 4, 43, 1, 44],
+  };
+  const ALIGN = { 1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50] };
+
+  const bytes = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 128) bytes.push(c);
+    else if (c < 2048) bytes.push(192 | (c >> 6), 128 | (c & 63));
+    else bytes.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63));
+  }
+
+  let ver = 0, dataCw = 0;
+  for (let v = 1; v <= 10; v++) {
+    const spec = VER[v];
+    const cap = spec[2] * spec[3] + spec[4] * spec[5];
+    const lenBits = v < 10 ? 8 : 16;
+    if (4 + lenBits + bytes.length * 8 <= cap * 8) { ver = v; dataCw = cap; break; }
+  }
+  if (!ver) return null;
+
+  const bits = [];
+  const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  push(4, 4);
+  push(bytes.length, ver < 10 ? 8 : 16);
+  bytes.forEach((b) => push(b, 8));
+  const capBits = dataCw * 8;
+  for (let i = 0; i < 4 && bits.length < capBits; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+    data.push(b);
+  }
+  const pads = [0xec, 0x11];
+  for (let p = 0; data.length < dataCw; p++) data.push(pads[p % 2]);
+
+  const spec = VER[ver];
+  const ecLen = spec[1];
+  const blocks = [];
+  let offset = 0;
+  const addBlocks = (count, len) => {
+    for (let i = 0; i < count; i++) { blocks.push(data.slice(offset, offset + len)); offset += len; }
+  };
+  addBlocks(spec[2], spec[3]);
+  addBlocks(spec[4], spec[5]);
+
+  const rsGen = (n) => {
+    let g = [1];
+    for (let i = 0; i < n; i++) {
+      const next = new Array(g.length + 1).fill(0);
+      for (let j = 0; j < g.length; j++) {
+        next[j] ^= g[j];
+        next[j + 1] ^= mul(g[j], EXP[i]);
+      }
+      g = next;
+    }
+    return g;
+  };
+  const gen = rsGen(ecLen);
+  const ecBlocks = blocks.map((block) => {
+    const res = block.concat(new Array(ecLen).fill(0));
+    for (let i = 0; i < block.length; i++) {
+      const factor = res[i];
+      if (!factor) continue;
+      for (let j = 0; j < gen.length; j++) res[i + j] ^= mul(gen[j], factor);
+    }
+    return res.slice(block.length);
+  });
+
+  const interleaved = [];
+  const maxData = Math.max(spec[3], spec[5] || 0);
+  for (let i = 0; i < maxData; i++) blocks.forEach((b) => { if (i < b.length) interleaved.push(b[i]); });
+  for (let i = 0; i < ecLen; i++) ecBlocks.forEach((b) => interleaved.push(b[i]));
+
+  const size = 21 + (ver - 1) * 4;
+  const mod = Array.from({ length: size }, () => new Array(size).fill(null));
+  const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+  const set = (r, c, v, res) => { if (r >= 0 && c >= 0 && r < size && c < size) { mod[r][c] = v ? 1 : 0; if (res) reserved[r][c] = true; } };
+
+  const finder = (r, c) => {
+    for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
+      const rr = r + y, cc = c + x;
+      if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+      const on = x >= 0 && x <= 6 && y >= 0 && y <= 6 && (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4));
+      set(rr, cc, on, true);
+    }
+  };
+  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+  for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0, true); set(i, 6, i % 2 === 0, true); }
+  const aligns = ALIGN[ver];
+  for (const r of aligns) for (const c of aligns) {
+    if ((r < 9 && c < 9) || (r < 9 && c > size - 10) || (r > size - 10 && c < 9)) continue;
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+      const on = Math.max(Math.abs(x), Math.abs(y)) !== 1;
+      set(r + y, c + x, on, true);
+    }
+  }
+  set(size - 8, 8, 1, true); // dark module
+  // reserve format areas
+  for (let i = 0; i < 9; i++) { reserved[8][i] = true; reserved[i][8] = true; }
+  for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = true; reserved[size - 1 - i][8] = true; }
+  if (ver >= 7) {
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { reserved[i][size - 11 + j] = true; reserved[size - 11 + j][i] = true; }
+  }
+
+  const dataBits = [];
+  interleaved.forEach((b) => { for (let i = 7; i >= 0; i--) dataBits.push((b >> i) & 1); });
+  let bit = 0, dir = -1, row = size - 1;
+  for (let col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (;;) {
+      for (let k = 0; k < 2; k++) {
+        const c = col - k;
+        if (!reserved[row][c]) mod[row][c] = bit < dataBits.length ? dataBits[bit++] : 0;
+      }
+      row += dir;
+      if (row < 0 || row >= size) { row -= dir; dir = -dir; break; }
+    }
+  }
+
+  const maskFn = (m, r, c) => {
+    switch (m) {
+      case 0: return (r + c) % 2 === 0;
+      case 1: return r % 2 === 0;
+      case 2: return c % 3 === 0;
+      case 3: return (r + c) % 3 === 0;
+      case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+      case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+      case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+      default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+    }
+  };
+  const formatBits = (mask) => {
+    let data = (0 << 3) | mask; // ECC M = 00
+    let d = data << 10;
+    for (let i = 14; i >= 10; i--) if ((d >> i) & 1) d ^= 0x537 << (i - 10);
+    return ((data << 10) | d) ^ 0x5412;
+  };
+  const penalty = (g) => {
+    let score = 0;
+    const n = g.length;
+    for (let r = 0; r < n; r++) {
+      let run = 1;
+      for (let c = 1; c < n; c++) {
+        if (g[r][c] === g[r][c - 1]) { run++; if (run === 5) score += 3; else if (run > 5) score++; }
+        else run = 1;
+      }
+    }
+    for (let c = 0; c < n; c++) {
+      let run = 1;
+      for (let r = 1; r < n; r++) {
+        if (g[r][c] === g[r - 1][c]) { run++; if (run === 5) score += 3; else if (run > 5) score++; }
+        else run = 1;
+      }
+    }
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+      const v = g[r][c];
+      if (v === g[r][c + 1] && v === g[r + 1][c] && v === g[r + 1][c + 1]) score += 3;
+    }
+    const pattern = [1, 0, 1, 1, 1, 0, 1];
+    const has = (arr, i) => pattern.every((p, k) => arr[i + k] === p) && (
+      (i >= 4 && arr.slice(i - 4, i).every((x) => x === 0)) ||
+      (i + 11 <= arr.length && arr.slice(i + 7, i + 11).every((x) => x === 0))
+    );
+    for (let r = 0; r < n; r++) for (let c = 0; c <= n - 7; c++) if (has(g[r], c)) score += 40;
+    for (let c = 0; c < n; c++) {
+      const col = g.map((row) => row[c]);
+      for (let r = 0; r <= n - 7; r++) if (has(col, r)) score += 40;
+    }
+    let dark = 0;
+    g.forEach((row) => row.forEach((v) => { if (v) dark++; }));
+    score += Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
+    return score;
+  };
+
+  let best = null, bestScore = Infinity, bestMask = 0;
+  for (let mask = 0; mask < 8; mask++) {
+    const g = mod.map((row) => row.slice());
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (!reserved[r][c] && maskFn(mask, r, c)) g[r][c] ^= 1;
+    }
+    const fmt = formatBits(mask);
+    const bitsF = [];
+    for (let i = 14; i >= 0; i--) bitsF.push((fmt >> i) & 1);
+    const place = (r, c, v) => { g[r][c] = v; };
+    // format info, matching the QR spec positions
+    const coordsA = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const coordsB = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+    for (let i = 0; i < 15; i++) { place(coordsA[i][0], coordsA[i][1], bitsF[i]); place(coordsB[i][0], coordsB[i][1], bitsF[i]); }
+    const score = penalty(g);
+    if (score < bestScore) { bestScore = score; best = g; bestMask = mask; }
+  }
+  return best.map((row) => row.map((v) => v ? '1' : '0').join(''));
+}
+
+
+  function drawQrUrl(canvas, text) {
+    const matrix = qrMatrix(text);
+    if (!matrix) { canvas.style.display = "none"; return; }
+    const n = matrix.length, q = 4, cell = 5, px = (n + 2 * q) * cell;
+    canvas.width = px; canvas.height = px;
+    canvas.style.cssText = "display:block;margin:12px auto;border-radius:12px;";
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = "#000000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (matrix[r].charAt(c) === "1") ctx.fillRect((c + q) * cell, (r + q) * cell, cell, cell);
+  }
   function drawQr(canvas) {
     const n = SUPPORT_QR.length, q = 4, cell = 8, px = (n + 2 * q) * cell;
     canvas.width = px; canvas.height = px;
@@ -795,7 +1020,22 @@
     }
     if (supportOpen) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Enter' || e.key === ' ') closeSupport();
+      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Enter' || e.key === ' ') {
+        closeSupport();
+        updateQrOpen = false;
+      }
+      return;
+    }
+    if (updateOpen) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      switch (e.key) {
+        case 'ArrowLeft': case 'ArrowRight': case 'Tab':
+          updateSel = updateSel ? 0 : 1;
+          renderUpdateBanner();
+          break;
+        case 'Enter': case ' ': activateUpdate(); break;
+        case 'Escape': case 'Backspace': dismissUpdate(); break;
+      }
       return;
     }
     if (favOpen) {
@@ -852,7 +1092,7 @@
     }
   }, 500), true);
   window.addEventListener('keyup', guard('keys-up', (e) => {
-    if (menuOpen || favOpen || laterOpen || supportOpen) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (menuOpen || favOpen || laterOpen || supportOpen || updateOpen) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, 500), true);
 
   // ===================== gamepad -> keys =====================
@@ -1123,14 +1363,100 @@
 
   // ===================== update notice (the app looks up the newest GitHub release) =====================
   let updManual = false, updShown = false;
+  let updateOpen = false, updateSel = 0, updateInfo = null, updatePanelEl = null, updateQrOpen = false;
+  function dismissedUpdate(tag) {
+    try { return localStorage.getItem('ytw_update_dismissed') === tag; } catch (e) { return false; }
+  }
+  function rememberDismissed(tag) {
+    try { localStorage.setItem('ytw_update_dismissed', tag); } catch (e) {}
+  }
+  function requestUpdateCheck(manual) {
+    if (!hasBridge) { if (manual) toast('Update check is not available here', 3000); return; }
+    updManual = !!manual;
+    window.chrome.webview.postMessage({ t: 'upd' });
+  }
+  function hideUpdateBanner() {
+    updateOpen = false;
+    if (updatePanelEl) updatePanelEl.style.display = 'none';
+  }
+  function dismissUpdate() {
+    if (updateInfo && updateInfo.tag) rememberDismissed(updateInfo.tag);
+    updateQrOpen = false;
+    hideUpdateBanner();
+  }
+  function renderUpdateBanner() {
+    if (!document.body || !updateInfo) return;
+    if (!updatePanelEl) {
+      updatePanelEl = document.createElement('div');
+      document.body.appendChild(updatePanelEl);
+    }
+    while (updatePanelEl.firstChild) updatePanelEl.removeChild(updatePanelEl.firstChild);
+    updatePanelEl.style.cssText = 'position:fixed;left:50%;bottom:5%;transform:translateX(-50%);min-width:640px;max-width:86%;' +
+      'padding:18px 22px;background:rgba(20,20,20,.96);color:#fff;border-radius:14px;z-index:2147483647;' +
+      'font:600 24px Roboto,Arial,sans-serif;box-shadow:0 8px 40px rgba(0,0,0,.65);display:block;';
+    const title = document.createElement('div');
+    title.textContent = 'Update available: ' + updateInfo.tag;
+    title.style.cssText = 'margin-bottom:12px;';
+    updatePanelEl.appendChild(title);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:12px;';
+    ['Get update', 'Dismiss'].forEach((label, i) => {
+      const btn = document.createElement('div');
+      btn.textContent = label;
+      btn.style.cssText = 'padding:10px 18px;border-radius:10px;' + selCss(i === updateSel);
+      row.appendChild(btn);
+    });
+    updatePanelEl.appendChild(row);
+    const hint = document.createElement('div');
+    hint.textContent = 'Left/Right: choose    A/Enter: select    B/Esc: dismiss';
+    hint.style.cssText = 'margin-top:10px;font-size:18px;opacity:.7;';
+    updatePanelEl.appendChild(hint);
+    updateOpen = true;
+  }
+  function showUpdateQr() {
+    if (!updateInfo || !document.body) return;
+    if (!supportEl) supportEl = makePanel();
+    hideUpdateBanner();
+    clearPanel(supportEl, 'Update ' + updateInfo.tag);
+    supportEl.style.width = 'min(70%,640px)';
+    supportEl.style.textAlign = 'center';
+    supportEl.style.display = 'block';
+    const host = panelHost(supportEl);
+    const page = updateInfo.page || ('https://github.com/RenTulu/YouTube-uwp/releases/tag/' + updateInfo.tag);
+    const cv = document.createElement('canvas');
+    host.appendChild(cv);
+    drawQrUrl(cv, page);
+    const link = document.createElement('div');
+    link.textContent = page;
+    link.style.cssText = 'font-size:18px;font-weight:700;margin-top:4px;word-break:break-all;';
+    host.appendChild(link);
+    addNote(supportEl, 'Scan the code or open the release page. Download the zip, then sideload it from Device Portal.', 18, 8);
+    addNote(supportEl, 'Back / Esc: close', 18, 6);
+    finishPanel(supportEl, null);
+    updateQrOpen = true;
+    supportOpen = true;
+  }
+  function activateUpdate() {
+    if (updateSel === 0) showUpdateQr();
+    else dismissUpdate();
+  }
   function handleUpdate(m) {
     const manual = updManual;
     updManual = false;
-    if (m.error) { if (manual) toast('Could not check for updates right now', 4000); return; }
+    if (m.error) {
+      if (manual) toast(m.reason === 'rate' ? 'GitHub asked the app to wait before checking again' : 'Could not check for updates right now', 4000);
+      return;
+    }
     if (m.newer) {
-      if (manual || !updShown) {
+      if (!manual && dismissedUpdate(m.tag)) return;
+      if (manual || !updShown || (updateInfo && updateInfo.tag !== m.tag)) {
         updShown = true;
-        toast('Update available: ' + m.tag + ' (you have ' + m.cur + '). Download it from the GitHub Releases page.', 10000);
+        updateInfo = m;
+        updateSel = 0;
+        if (menuOpen) closeMenu();
+        if (favOpen) closeFav();
+        if (laterOpen) closeLater();
+        renderUpdateBanner();
       }
     } else if (manual) {
       toast('You are up to date (' + m.cur + ')', 4000);
@@ -1271,7 +1597,10 @@
         toast(hintText(), 7000);
       }
       tickClock();
-      if (S.updateCheck && hasBridge) setTimeout(() => window.chrome.webview.postMessage({ t: 'upd' }), 12000);
+      if (S.updateCheck && hasBridge) {
+        setTimeout(() => requestUpdateCheck(false), 5000);
+        setInterval(() => { if (S.updateCheck) requestUpdateCheck(false); }, 6 * 60 * 60 * 1000);
+      }
     } catch (e) {}
   }));
 })();
