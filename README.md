@@ -92,29 +92,33 @@ Each release has a higher version number, so a new release installs as an update
 
 | Key | Action |
 |---|---|
-| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> <kbd>Enter</kbd> <kbd>Esc</kbd> | Move, select, back |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Tab</kbd> <kbd>Enter</kbd> <kbd>Space</kbd> <kbd>Esc</kbd> <kbd>Backspace</kbd> | Move, select, back. The menu scrolls to keep the highlighted row on screen. |
 | <kbd>F2</kbd> or <kbd>&#96;</kbd> | Open the menu |
 | <kbd>F3</kbd> | Open the Favorites menu |
 | <kbd>F10</kbd> | Open the Watch Later menu |
-| <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause |
-| <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward |
+| <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause while watching |
+| <kbd>←</kbd> / <kbd>→</kbd> | Seek back / forward 5 seconds while watching |
+| <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward 10 seconds while watching |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Volume up / down while watching |
 | <kbd>M</kbd> | Mute |
+| <kbd>F</kbd> | Fullscreen, if the player allows it |
+| <kbd>C</kbd> | Captions, if the video has them |
 | <kbd>I</kbd> / <kbd>T</kbd> | Show video info / time left |
 | <kbd>&lt;</kbd> / <kbd>&gt;</kbd> | Slower / faster |
 | <kbd>0</kbd> – <kbd>9</kbd> | Jump to that tenth of the video |
-| <kbd>Backspace</kbd> | Back |
+| <kbd>Esc</kbd> or <kbd>Backspace</kbd> | Back, including leaving the player |
 
 </td>
 </tr>
 </table>
 
-Typing in the search box is never affected by the shortcuts, and by default the video shortcuts only work while a video is open. The keys and buttons that open the menus can be changed in the ReVanced Menu under **Keys and buttons**.
+Typing in the search box is never affected by the shortcuts, and by default the video shortcuts only work while a video is open. Arrow keys still move around YouTube when a video is not playing. The keys and buttons that open the menus can be changed in the ReVanced Menu under **Keys and buttons**.
 
 ---
 
 ## 🧰 The ReVanced Menu
 
-Open it with **View** or <kbd>F2</kbd>. Use up and down to choose, **Enter / A** to change a setting, and **Back / Esc** to close.
+Open it with **View** or <kbd>F2</kbd>. Use up and down, or **Tab**, to choose, **Enter / Space / A** to change a setting, and **Back / Esc / Backspace** to close. The list scrolls so the highlighted row stays on screen.
 
 <details open>
 <summary><b>🚫 Ads and feed</b></summary>

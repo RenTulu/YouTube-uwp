@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+  pull_request:
 
 permissions:
   contents: write
@@ -46,18 +47,20 @@ jobs:
         run: |
           msbuild YouTubeTV\YouTubeTV.csproj /p:Configuration=Debug /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=true /p:PackageCertificateKeyFile=YouTubeTV_Key.pfx /p:PackageCertificatePassword=build "/p:AppxPackageDir=$($PWD.Path)\out\"
 
+      - name: Package install zip
+        shell: pwsh
+        run: Compress-Archive -Path out\*, YouTubeTV.cer -DestinationPath YouTubeReVanced-Xbox.zip -Force
+
       - uses: actions/upload-artifact@v4
         with:
           name: YouTubeTV-xbox
           path: |
             out/**
             YouTubeTV.cer
-
-      - name: Package release zip
-        shell: pwsh
-        run: Compress-Archive -Path out\* -DestinationPath YouTubeReVanced-Xbox.zip -Force
+            YouTubeReVanced-Xbox.zip
 
       - name: Create release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
