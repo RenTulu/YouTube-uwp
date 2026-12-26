@@ -83,19 +83,24 @@ namespace YouTubeTV
                         case Windows.System.VirtualKey.Right: nav = "ArrowRight"; break;
                         case Windows.System.VirtualKey.Enter: nav = "Enter"; break;
                         case Windows.System.VirtualKey.Space: nav = " "; break;
-                        case Windows.System.VirtualKey.Escape: nav = "Escape"; break;
+                        case Windows.System.VirtualKey.Escape:
+                            // Escape is the keyboard Back key on Xbox, same as controller B.
+                            // Handle it here so the system does not also run a second back
+                            // path that blanks the WebView.
+                            a.Handled = true;
+                            try
+                            {
+                                if (Web.CoreWebView2 != null)
+                                    await Web.CoreWebView2.ExecuteScriptAsync("window.__ytBack && window.__ytBack()");
+                            }
+                            catch { }
+                            return;
                         case Windows.System.VirtualKey.Back: nav = "Backspace"; break;
                         case Windows.System.VirtualKey.Tab: nav = "Tab"; break;
                         case Windows.System.VirtualKey.PageUp: nav = "PageUp"; break;
                         case Windows.System.VirtualKey.PageDown: nav = "PageDown"; break;
                         case Windows.System.VirtualKey.Home: nav = "Home"; break;
                         case Windows.System.VirtualKey.End: nav = "End"; break;
-                        case Windows.System.VirtualKey.K: nav = "k"; break;
-                        case Windows.System.VirtualKey.J: nav = "j"; break;
-                        case Windows.System.VirtualKey.L: nav = "l"; break;
-                        case Windows.System.VirtualKey.M: nav = "m"; break;
-                        case Windows.System.VirtualKey.F: nav = "f"; break;
-                        case Windows.System.VirtualKey.C: nav = "c"; break;
                         default:
                             if (a.VirtualKey >= Windows.System.VirtualKey.F1 && a.VirtualKey <= Windows.System.VirtualKey.F12)
                                 name = "F" + ((int)a.VirtualKey - (int)Windows.System.VirtualKey.F1 + 1);
@@ -123,6 +128,27 @@ namespace YouTubeTV
                 };
             }
             catch { }
+
+            // Letters, numbers, space and symbols. The WebView often does not receive these
+            // on Xbox, so the page only saw keys the app forwarded. Previously that was just
+            // the playback letters, which is why search only typed K and L.
+            try
+            {
+                Window.Current.CoreWindow.CharacterReceived += async (s, a) =>
+                {
+                    if (a.KeyCode < 32) return;
+                    string ch = char.ConvertFromUtf32((int)a.KeyCode);
+                    string js = ch.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "").Replace("\n", "");
+                    if (js.Length == 0) return;
+                    try
+                    {
+                        if (Web.CoreWebView2 != null)
+                            await Web.CoreWebView2.ExecuteScriptAsync("window.__ytChar && window.__ytChar('" + js + "')");
+                    }
+                    catch { }
+                };
+            }
+            catch { }
         }
 
         private async System.Threading.Tasks.Task InitializeWebView()
@@ -135,6 +161,14 @@ namespace YouTubeTV
                 core.Settings.UserAgent = UserAgent;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.WebMessageReceived += OnWebMessage;
+
+                // Keyboard Escape and the Xbox Back button must not drive WebView history.
+                // A history back leaves the YouTube TV page and shows a blank screen.
+                core.NavigationStarting += (sender, args) =>
+                {
+                    if (args.NavigationKind == CoreWebView2NavigationKind.BackOrForward)
+                        args.Cancel = true;
+                };
 
                 var file = await StorageFile.GetFileFromApplicationUriAsync(new Uri("ms-appx:///Assets/patcher.js"));
                 var js = await FileIO.ReadTextAsync(file);

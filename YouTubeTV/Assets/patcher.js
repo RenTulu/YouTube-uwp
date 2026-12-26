@@ -233,14 +233,24 @@
     (document.activeElement || document.body).dispatchEvent(ev);
   }
   function tap(key) { fire('keydown', key); fire('keyup', key); }
-  window.__ytBack = () => tap('Escape');       // called from C# for the controller B button
+  // One back action, shared by the controller B button and the keyboard Escape key.
+  // Xbox maps Escape to B, so the same press can arrive twice. Collapse those copies.
+  let lastBackAt = 0;
+  function goBack() {
+    const now = Date.now();
+    if (now - lastBackAt < 180) return;
+    lastBackAt = now;
+    tap('Escape');
+  }
+  window.__ytBack = goBack;       // called from C# for controller B and keyboard Escape
   // Keyboard keys can arrive twice on Xbox: once from the page, and once from the app
   // when the WebView does not have focus. Ignore the app copy if the page already saw it.
   const lastTrustedKey = { key: '', at: 0 };
   let fromAppKeyboard = false;
-  window.__ytNavKey = (name, shift) => {
-    if (!name) return;
-    if (lastTrustedKey.key === name && Date.now() - lastTrustedKey.at < 120) return;
+  function sawTrusted(name) {
+    return lastTrustedKey.key === name && Date.now() - lastTrustedKey.at < 180;
+  }
+  function sendKey(name, shift) {
     fromAppKeyboard = true;
     try {
       if (name === 'Tab' && shift) {
@@ -250,6 +260,24 @@
       }
       tap(name);
     } finally { fromAppKeyboard = false; }
+  }
+  window.__ytNavKey = (name, shift) => {
+    if (!name) return;
+    if (name === 'Escape') { goBack(); return; }
+    if (sawTrusted(name)) return;
+    sendKey(name, shift);
+  };
+  // Text from the physical keyboard. Xbox WebView2 often never delivers letter keys to the
+  // page, and the app previously forwarded only K and L, which is why only those typed.
+  window.__ytChar = (ch) => {
+    if (!ch || ch === ' ') return;                 // Space is already forwarded as a key
+    // Wait a moment so a real key event from the page can win. If the page never sees
+    // the key, which is the usual Xbox case, type the forwarded character.
+    setTimeout(() => {
+      if (menuOpen || favOpen || laterOpen || supportOpen) return;
+      if (sawTrusted(ch) || sawTrusted(ch.toLowerCase()) || sawTrusted(ch.toUpperCase())) return;
+      sendKey(ch, false);
+    }, 40);
   };
 
   function fmt(sec) {
@@ -789,6 +817,9 @@
     if (e.isTrusted) {
       lastTrustedKey.key = e.key;
       lastTrustedKey.at = Date.now();
+      // Keep the WebView from treating Escape as its own Back navigation, which blanks the page.
+      // YouTube still receives the event and goes back, matching the controller B button.
+      if (e.key === 'Escape') e.preventDefault();
       if (e.key === S.menuKey || (e.key === '`' && !isTyping())) { toggleMenu(); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === S.favKey) { toggleFav(); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === S.laterKey) { toggleLater(); e.preventDefault(); e.stopImmediatePropagation(); return; }
