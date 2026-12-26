@@ -99,7 +99,7 @@ Each release has a higher version number, so a new release installs as an update
 | <kbd>Space</kbd> or <kbd>K</kbd> | Play / pause while watching |
 | <kbd>←</kbd> / <kbd>→</kbd> | Seek back / forward 5 seconds while watching |
 | <kbd>J</kbd> / <kbd>L</kbd> | Seek back / forward 10 seconds while watching |
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Volume up / down while watching |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Move through the player controls, same as the D-pad |
 | <kbd>M</kbd> | Mute |
 | <kbd>F</kbd> | Fullscreen, if the player allows it |
 | <kbd>C</kbd> | Captions, if the video has them |

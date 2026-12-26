@@ -1017,13 +1017,6 @@
     v.currentTime = v.duration > 0 ? Math.min(v.duration, next) : next;
     toast((delta < 0 ? '' : '+') + delta + 's', 900);
   }
-  function changeVolume(v, delta) {
-    if (!v) return;
-    const next = Math.max(0, Math.min(1, (v.muted ? 0 : v.volume) + delta));
-    v.muted = next === 0;
-    v.volume = next;
-    toast('Volume ' + Math.round(next * 100) + '%', 900);
-  }
   function toggleCaptions(v) {
     let changed = false;
     if (v && v.textTracks) {
@@ -1086,8 +1079,6 @@
       case 'ArrowRight': if (v) { seekBy(v, 5); e.preventDefault(); e.stopPropagation(); } break;
       case 'j': if (v) { seekBy(v, -10); e.preventDefault(); e.stopPropagation(); } break;
       case 'l': if (v) { seekBy(v, 10); e.preventDefault(); e.stopPropagation(); } break;
-      case 'ArrowUp': if (v) { changeVolume(v, 0.05); e.preventDefault(); e.stopPropagation(); } break;
-      case 'ArrowDown': if (v) { changeVolume(v, -0.05); e.preventDefault(); e.stopPropagation(); } break;
       case 'm': if (v) { v.muted = !v.muted; toast(v.muted ? 'Muted' : 'Unmuted', 900); e.preventDefault(); e.stopPropagation(); } break;
       case 'f': toggleFullscreen(v); e.preventDefault(); e.stopPropagation(); break;
       case 'c': toggleCaptions(v); e.preventDefault(); e.stopPropagation(); break;
