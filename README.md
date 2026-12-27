@@ -23,6 +23,14 @@
 
 ---
 
+## ❤️ Support the dev
+
+If this project helps you, you can support development with a PayPal donation:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.me/RenTulu)
+
+---
+
 ## ✨ Highlights
 
 |  |  |
